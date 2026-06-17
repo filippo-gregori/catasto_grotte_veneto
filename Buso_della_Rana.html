@@ -151,39 +151,55 @@
         var elevMarker = null;
         var QUOTA_INGRESSO = 340; // m s.l.m.
 
+        function buildPopup(elev, lat, lng) {
+            var sopra = elev - QUOTA_INGRESSO;
+            var sopraStr = sopra > 0
+                ? '<br>Sopra ingresso: <span class="depth-value">+' + sopra + ' m</span>'
+                : '';
+            return '<div class="elevation-popup">' +
+                '<b>Quota superficie</b><br>' +
+                '<span class="elev-value">' + elev + ' m s.l.m.</span>' +
+                sopraStr +
+                '<hr style="margin:6px 0; border-color:#eee;">' +
+                '<b>Coordinate WGS84</b><br>' +
+                'Lat: ' + lat + '°N<br>' +
+                'Lon: ' + lng + '°E' +
+                '</div>';
+        }
+
         map.on('click', function(e) {
             var lat = e.latlng.lat.toFixed(5);
             var lng = e.latlng.lng.toFixed(5);
-            var url = 'https://api.opentopodata.org/v1/eudem25m?locations=' + lat + ',' + lng;
 
             if (elevMarker) { map.removeLayer(elevMarker); }
-
             elevMarker = L.marker(e.latlng).addTo(map)
-                .bindPopup('⏳ Carico quota in superficie…')
-                .openPopup();
+                .bindPopup('⏳ Carico quota…').openPopup();
 
-            fetch(url)
-                .then(function(r) { return r.json(); })
+            // Prova OpenTopoData (EU-DEM 25m), fallback su Open-Elevation
+            fetch('https://api.opentopodata.org/v1/eudem25m?locations=' + lat + ',' + lng)
+                .then(function(r) {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    return r.json();
+                })
                 .then(function(data) {
-                    var elev = Math.round(data.results[0].elevation);
-                    var sopra = elev - QUOTA_INGRESSO;
-                    var sopraStr = sopra > 0
-                        ? '<br>Sopra ingresso: <span class="depth-value">+' + sopra + ' m</span>'
-                        : '';
-                    elevMarker.setPopupContent(
-                        '<div class="elevation-popup">' +
-                        '<b>Quota superficie</b><br>' +
-                        '<span class="elev-value">' + elev + ' m s.l.m.</span>' +
-                        sopraStr +
-                        '<hr style="margin:6px 0; border-color:#eee;">' +
-                        '<b>Coordinate WGS84</b><br>' +
-                        'Lat: ' + lat + '°N<br>' +
-                        'Lon: ' + lng + '°E' +
-                        '</div>'
-                    );
+                    if (data.status !== 'OK') throw new Error(data.status);
+                    elevMarker.setPopupContent(buildPopup(Math.round(data.results[0].elevation), lat, lng));
                 })
                 .catch(function() {
-                    elevMarker.setPopupContent('Errore nel recupero della quota.');
+                    // Fallback: Open-Elevation
+                    fetch('https://api.open-elevation.com/api/v1/lookup?locations=' + lat + ',' + lng)
+                        .then(function(r) { return r.json(); })
+                        .then(function(data) {
+                            elevMarker.setPopupContent(buildPopup(Math.round(data.results[0].elevation), lat, lng));
+                        })
+                        .catch(function(err) {
+                            elevMarker.setPopupContent(
+                                '<div class="elevation-popup">' +
+                                '<b>Coordinate WGS84</b><br>' +
+                                'Lat: ' + lat + '°N<br>Lon: ' + lng + '°E<br>' +
+                                '<small style="color:#999">Quota non disponibile</small></div>'
+                            );
+                        });
                 });
         });
     </script>
