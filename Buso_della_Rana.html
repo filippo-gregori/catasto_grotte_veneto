@@ -83,7 +83,8 @@
             40-Vvi · GPS 3838<br>
             Monte di Malo (VI)<br>
             Sviluppo: 30.102 m · Dislivello: +274 m<br>
-            Quota ingresso: 340 m s.l.m.
+            Quota ingresso: 340 m s.l.m.<br>
+            Coord. ingresso (OSM): 45.65045°N 11.36135°E
         </div>
     </div>
 
@@ -113,8 +114,8 @@
 
         // Rilievo georeferenziato
         var imageBounds = [
-            [45.648559, 11.346337],  // SW
-            [45.656128, 11.361643]   // NE
+            [45.648516, 11.346085],  // SW
+            [45.656085, 11.361391]   // NE
         ];
 
         var rilievoLayer = L.imageOverlay('rana_landscape.png', imageBounds, {
@@ -123,14 +124,14 @@
         }).addTo(map);
 
         // Marcatore ingresso
-        var entranceMarker = L.circleMarker([45.650490, 11.361599], {
+        var entranceMarker = L.circleMarker([45.6504466, 11.3613471], {
             radius: 8,
             color: '#cc0000',
             fillColor: '#ff4444',
             fillOpacity: 0.9,
             weight: 2
         }).addTo(map)
-          .bindPopup('<b>INGRESSO</b><br>Buso della Rana<br>45.6505°N 11.3616°E<br>Quota: 340 m s.l.m.');
+          .bindPopup('<b>INGRESSO</b><br>Buso della Rana<br>45.65045°N 11.36135°E<br>Quota: 340 m s.l.m.');
 
         L.control.layers({
             'OpenStreetMap': osmLayer,
