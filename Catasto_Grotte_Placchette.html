@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catasto Grotte Veneto - Placchette GPS</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <!-- Leaflet MarkerCluster CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        #map {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 100%;
+        }
+
+        .info-panel {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+            z-index: 1000;
+            max-width: 300px;
+        }
+
+        .info-panel h3 {
+            margin-top: 0;
+            color: #333;
+        }
+
+        /* Mobile styles */
+        @media (max-width: 768px) {
+            .info-panel {
+                top: 5px;
+                right: 5px;
+                padding: 8px;
+                max-width: 140px;
+                font-size: 11px;
+            }
+
+            .info-panel h3 {
+                font-size: 11px !important;
+                margin-bottom: 3px !important;
+            }
+
+            .info-panel h2 {
+                font-size: 12px !important;
+                margin: 3px 0 !important;
+            }
+
+            .info-panel p {
+                font-size: 10px !important;
+                margin: 3px 0 !important;
+            }
+
+            .info-panel hr {
+                margin: 5px 0 !important;
+            }
+
+            .legend {
+                font-size: 10px;
+                padding: 5px;
+            }
+
+            .legend h4 {
+                font-size: 11px;
+                margin: 0 0 5px 0;
+            }
+
+            .legend-item {
+                margin: 2px 0;
+            }
+
+            .legend-color {
+                width: 15px;
+                height: 15px;
+                margin-right: 5px;
+            }
+        }
+
+        .cave-popup {
+            max-width: 350px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .cave-popup h4 {
+            margin: 0 0 10px 0;
+            color: #2c5aa0;
+            border-bottom: 2px solid #2c5aa0;
+            padding-bottom: 5px;
+        }
+
+        .cave-popup table {
+            width: 100%;
+            font-size: 11px;
+        }
+
+        .cave-popup td {
+            padding: 3px 5px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .cave-popup td:first-child {
+            font-weight: bold;
+            width: 40%;
+            color: #555;
+        }
+
+        .cave-popup .section-title {
+            background-color: #f0f0f0;
+            font-weight: bold;
+            padding: 5px;
+            margin-top: 5px;
+        }
+
+        .depth-marker {
+            background: none;
+            border: none;
+        }
+
+        .depth-marker-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 11px;
+            color: white;
+            border: 2px solid white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .legend {
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .legend h4 {
+            margin: 0 0 10px 0;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 5px 0;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 10px;
+            border: 2px solid white;
+        }
+
+        #loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 20px 40px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            z-index: 2000;
+            font-size: 16px;
+            display: block;
+        }
+
+        #loading.hide {
+            display: none;
+        }
+
+        /* Toggle buttons */
+        .toggle-btn {
+            position: absolute;
+            background: white;
+            border: none;
+            border-radius: 5px;
+            padding: 8px 12px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+            cursor: pointer;
+            z-index: 1001;
+            font-size: 18px;
+        }
+
+        #toggle-info {
+            top: 10px;
+            right: 10px;
+        }
+
+        #toggle-legend {
+            bottom: 80px;
+            left: 10px;
+        }
+
+        .info-panel.collapsed,
+        .legend.collapsed {
+            display: none;
+        }
+
+        .info-panel {
+            top: 50px;
+        }
+
+        /* Layer control positioning */
+        .leaflet-top.leaflet-right {
+            top: 50px;  /* Spazio per il toggle button */
+        }
+
+        /* Mobile: always show toggle buttons */
+        @media (max-width: 768px) {
+            .toggle-btn {
+                padding: 6px 10px;
+                font-size: 16px;
+            }
+
+            #toggle-info {
+                top: 5px;
+                right: 5px;
+            }
+
+            #toggle-legend {
+                bottom: 60px;
+                left: 5px;
+            }
+
+            .info-panel {
+                top: 40px;
+                right: 5px;
+            }
+
+            /* Start collapsed on mobile */
+            .info-panel,
+            .legend {
+                display: none;
+            }
+
+            .info-panel.expanded,
+            .legend.expanded {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    <div id="loading">Caricamento grotte in corso...</div>
+
+    <!-- Toggle buttons -->
+    <button id="toggle-info" class="toggle-btn" title="Info">ℹ️</button>
+    <button id="toggle-legend" class="toggle-btn" title="Legenda">📊</button>
+
+    <div id="info-panel" class="info-panel">
+        <h3 style="font-size: 14px; margin-bottom: 5px;">Federazione Speleologica Veneta</h3>
+        <h2 style="font-size: 16px; margin: 5px 0; color: #2c5aa0;">Catasto Grotte Veneto</h2>
+        <p style="font-size: 12px; color: #666; margin: 5px 0; font-weight: bold;">Placchette GPS</p>
+        <hr style="margin: 10px 0; border: none; border-top: 1px solid #ddd;">
+        <p id="cave-count" style="margin: 8px 0;">Inizializzazione...</p>
+        <p id="placchette-stats" style="margin: 8px 0; font-size: 12px;"></p>
+        <p style="font-size: 11px; color: #666; margin: 5px 0;">
+            Zoom per vedere i singoli marker
+        </p>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Leaflet MarkerCluster JS -->
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+    <!-- Dati grotte inclusi -->
+    <script src="geojson_data.js"></script>
+
+    <script>
+        // Aspetta che le librerie siano caricate
+        window.addEventListener('load', function() {
+            setTimeout(initMap, 500);
+        });
+
+        function initMap() {
+            try {
+                // Inizializza mappa
+                var map = L.map('map').setView([45.7, 11.5], 9);
+
+                // Base layers
+                var osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    attribution: '© OpenStreetMap'
+                }).addTo(map);
+
+                var satelliteLayer = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+                    attribution: '© Google',
+                    maxZoom: 20
+                });
+
+                // Layer control (in alto a destra sotto il toggle info)
+                L.control.layers({
+                    "Mappa stradale": osmLayer,
+                    "Satellite": satelliteLayer
+                }, null, {position: 'topright'}).addTo(map);
+
+                // Logo FSV (bottom right)
+                var logoControl = L.control({position: 'bottomright'});
+                logoControl.onAdd = function() {
+                    var div = L.DomUtil.create('div', 'logo-control');
+                    div.innerHTML = '<img src="logofsv.png" alt="FSV" style="height: 50px; background: white; padding: 5px; border-radius: 5px; box-shadow: 0 2px 5px rgba(0,0,0,0.3);">';
+                    return div;
+                };
+                logoControl.addTo(map);
+
+                // Funzioni helper
+                function getColorByPlacchette(hasPlacchette) {
+                    // Azzurro se ha placchette, rosso altrimenti
+                    return hasPlacchette ? '#00BFFF' : '#FF4444';
+                }
+
+                function createCustomIconByPlacchette(hasPlacchette) {
+                    var color = getColorByPlacchette(hasPlacchette);
+                    return L.divIcon({
+                        className: 'depth-marker',
+                        html: '<div class="depth-marker-icon" style="background-color: ' + color + ';"></div>',
+                        iconSize: [24, 24],
+                        iconAnchor: [12, 12],
+                        popupAnchor: [0, -12]
+                    });
+                }
+
+                function dmsToDecimal(dms) {
+                    // Converte coordinate sessagesimali (es: "10° 57' 6.66"") in decimali
+                    if (!dms || dms === '') return null;
+
+                    var parts = dms.replace(/"/g, '').split("'");
+                    if (parts.length < 2) return null;
+
+                    var degPart = parts[0].split('°');
+                    if (degPart.length < 2) return null;
+
+                    var degrees = parseFloat(degPart[0]);
+                    var minutes = parseFloat(degPart[1]);
+                    var seconds = parseFloat(parts[1]);
+
+                    return degrees + minutes / 60 + seconds / 3600;
+                }
+
+                function formatValue(val) {
+                    return (val !== null && val !== undefined && val !== '') ? val : '—';
+                }
+
+                // Legenda
+                var legend = L.control({position: 'bottomleft'});
+                legend.onAdd = function() {
+                    var div = L.DomUtil.create('div', 'legend');
+                    div.id = 'legend-panel';
+                    div.innerHTML = '<h4>Placchette GPS</h4>';
+                    [
+                        {l: 'Con placchette GPS', c: '#00BFFF'},
+                        {l: 'Senza placchette GPS', c: '#FF4444'}
+                    ].forEach(function(r) {
+                        div.innerHTML += '<div class="legend-item">' +
+                            '<div class="legend-color" style="background-color: ' + r.c + ';"></div>' +
+                            '<span>' + r.l + '</span>' +
+                            '</div>';
+                    });
+                    return div;
+                };
+                legend.addTo(map);
+
+                // Carica dati (già presenti in caveData)
+                var data = caveData;
+
+                document.getElementById('cave-count').textContent =
+                    'Totale grotte: ' + data.features.length.toLocaleString();
+
+                // Crea cluster group
+                var markers = L.markerClusterGroup({
+                    maxClusterRadius: 40,
+                    spiderfyOnMaxZoom: true,
+                    showCoverageOnHover: false,
+                    zoomToBoundsOnClick: true,
+                    spiderfyDistanceMultiplier: 2,
+                    disableClusteringAtZoom: 18  // Mostra tutti i marker singoli al max zoom
+                });
+
+                // Aggiungi tutti i marker
+                var processedCount = 0;
+                var conPlacchetteCount = 0;
+                var senzaPlacchetteCount = 0;
+
+                data.features.forEach(function(f) {
+                    var p = f.properties;
+
+                    try {
+                        // Usa coordinate dai properties (WGS84 gradi sessagesimali)
+                        var lon = dmsToDecimal(p["Longitudin"]);
+                        var lat = dmsToDecimal(p["Latitudine"]);
+
+                        // Skip se coordinate non valide
+                        if (!lon || !lat) return;
+
+                        var latLng = [lat, lon];
+                        var depth = p["Profondit\u00E0"] || p["Profondit�"] || 0;
+
+                        // Raccogli placchette GPS
+                        var placchette = [];
+                        if (p["Placchetta"]) placchette.push(p["Placchetta"]);
+                        if (p["Placchet_1"]) placchette.push(p["Placchet_1"]);
+                        if (p["Placchet_2"]) placchette.push(p["Placchet_2"]);
+                        if (p["Placchet_3"]) placchette.push(p["Placchet_3"]);
+                        if (p["Placchet_4"]) placchette.push(p["Placchet_4"]);
+                        if (p["Placchet_5"]) placchette.push(p["Placchet_5"]);
+                        var hasPlacchette = placchette.length > 0;
+                        var placchetteTxt = hasPlacchette ? placchette.join(', ') : '—';
+
+                        // Conteggio
+                        if (hasPlacchette) {
+                            conPlacchetteCount++;
+                        } else {
+                            senzaPlacchetteCount++;
+                        }
+
+                        // Crea popup
+                        var placchetteColor = getColorByPlacchette(hasPlacchette);
+                        var popup = '<div class="cave-popup">' +
+                            '<h4>' + (p["Nome della"] || 'Senza nome') + '</h4>' +
+                            '<table>' +
+                            '<tr><td colspan="2" class="section-title">📋 IDENTIFICAZIONE</td></tr>' +
+                            '<tr><td>Numero Catasto:</td><td>' + formatValue(p["Numero Cat"]) + '</td></tr>' +
+                            '<tr><td>Area Carsica:</td><td>' + formatValue(p["Area carsi"]) + '</td></tr>' +
+                            '<tr><td colspan="2" class="section-title">📍 LOCALIZZAZIONE</td></tr>' +
+                            '<tr><td>Comune:</td><td>' + formatValue(p["Comune"]) + '</td></tr>' +
+                            '<tr><td>Località:</td><td>' + formatValue(p["Localit\u00E0"] || p["Localit�"]) + '</td></tr>' +
+                            '<tr><td>Longitudine:</td><td>' + formatValue(p["Longitudin"]) + '</td></tr>' +
+                            '<tr><td>Latitudine:</td><td>' + formatValue(p["Latitudine"]) + '</td></tr>' +
+                            '<tr><td>Quota Ingresso:</td><td>' + formatValue(p["Quota ingr"]) + ' m s.l.m.</td></tr>' +
+                            '<tr><td colspan="2" class="section-title">📏 DIMENSIONI</td></tr>' +
+                            '<tr><td>Sviluppo:</td><td><strong>' + formatValue(p["Sviluppo s"]) + ' m</strong></td></tr>' +
+                            '<tr><td>Profondità:</td><td><strong>' + depth + ' m</strong></td></tr>' +
+                            '<tr><td>Dislivello Totale:</td><td>' + formatValue(p["Dislivel_1"]) + ' m</td></tr>' +
+                            '<tr><td>Dislivello Vert.:</td><td>' + formatValue(p["dislivello"]) + ' m</td></tr>' +
+                            '<tr><td colspan="2" class="section-title">👥 RILEVAMENTO</td></tr>' +
+                            '<tr><td>Gruppo:</td><td>' + formatValue(p["Gruppo ril"]) + '</td></tr>' +
+                            '<tr><td>Placchette GPS:</td><td><strong style="color: ' + placchetteColor + ';">' + placchetteTxt + '</strong></td></tr>' +
+                            '</table>' +
+                            '</div>';
+
+                        // Crea marker e aggiungilo al cluster
+                        var marker = L.marker(latLng, {icon: createCustomIconByPlacchette(hasPlacchette)});
+                        marker.bindPopup(popup);
+                        markers.addLayer(marker);
+
+                        processedCount++;
+                    } catch (e) {
+                        console.error('Errore processamento grotta:', e);
+                    }
+                });
+
+                // Aggiungi cluster alla mappa
+                map.addLayer(markers);
+
+                // Nascondi loading
+                document.getElementById('loading').className = 'hide';
+
+                // Aggiorna statistiche
+                document.getElementById('placchette-stats').innerHTML =
+                    '<span style="color: #00BFFF;">● ' + conPlacchetteCount + ' con placchette</span><br>' +
+                    '<span style="color: #FF4444;">● ' + senzaPlacchetteCount + ' senza placchette</span>';
+
+                console.log('Caricate ' + processedCount + ' grotte su ' + data.features.length);
+                console.log('Con placchette: ' + conPlacchetteCount + ', Senza: ' + senzaPlacchetteCount);
+
+                // Toggle controls
+                var infoPanel = document.getElementById('info-panel');
+                var legendPanel = document.getElementById('legend-panel');
+                var toggleInfo = document.getElementById('toggle-info');
+                var toggleLegend = document.getElementById('toggle-legend');
+
+                // Check if mobile
+                var isMobile = window.innerWidth <= 768;
+
+                // Start collapsed on mobile
+                if (isMobile) {
+                    infoPanel.className = 'info-panel';
+                    legendPanel.className = 'legend';
+                }
+
+                toggleInfo.addEventListener('click', function() {
+                    if (infoPanel.classList.contains('expanded') || (!isMobile && !infoPanel.classList.contains('collapsed'))) {
+                        infoPanel.classList.remove('expanded');
+                        infoPanel.classList.add('collapsed');
+                        toggleInfo.innerHTML = 'ℹ️';
+                    } else {
+                        infoPanel.classList.remove('collapsed');
+                        infoPanel.classList.add('expanded');
+                        toggleInfo.innerHTML = '✖️';
+                    }
+                });
+
+                toggleLegend.addEventListener('click', function() {
+                    if (legendPanel.classList.contains('expanded') || (!isMobile && !legendPanel.classList.contains('collapsed'))) {
+                        legendPanel.classList.remove('expanded');
+                        legendPanel.classList.add('collapsed');
+                        toggleLegend.innerHTML = '📊';
+                    } else {
+                        legendPanel.classList.remove('collapsed');
+                        legendPanel.classList.add('expanded');
+                        toggleLegend.innerHTML = '✖️';
+                    }
+                });
+
+            } catch (e) {
+                document.getElementById('cave-count').textContent = 'Errore: ' + e.message;
+                document.getElementById('loading').textContent = 'Errore: ' + e.message;
+                console.error(e);
+            }
+        }
+    </script>
+</body>
+</html>
