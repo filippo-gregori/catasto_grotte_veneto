@@ -65,6 +65,57 @@
             font-weight: bold;
             color: #8b0000;
         }
+        .measure-control {
+            background: white;
+            padding: 6px 8px;
+            border-radius: 6px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+            font-size: 0.85em;
+            color: #333;
+            width: 250px;
+            max-width: calc(100vw - 80px);
+        }
+        .measure-control h4 { margin: 0 0 6px 0; font-size: 1em; }
+        .measure-control button {
+            font: inherit;
+            padding: 3px 7px;
+            margin: 0 3px 4px 0;
+            border: 1px solid #bbb;
+            border-radius: 4px;
+            background: #f7f7f7;
+            cursor: pointer;
+        }
+        .measure-control button:disabled { opacity: 0.45; cursor: default; }
+        .measure-control button.active { background: #ffd54f; border-color: #c9a400; }
+        .measure-control .measure-total { font-weight: bold; color: #0a4fa3; }
+        .measure-control .measure-hint { font-size: 0.85em; color: #777; margin: 3px 0; min-height: 1em; }
+        .measure-table-wrap { max-height: 30vh; overflow-y: auto; margin: 4px 0; }
+        .measure-table { border-collapse: collapse; width: 100%; font-size: 0.9em; }
+        .measure-table th, .measure-table td { padding: 2px 4px; text-align: right; border-bottom: 1px solid #eee; }
+        .measure-table th { position: sticky; top: 0; background: #f2f5fa; color: #555; }
+        .measure-table td:first-child, .measure-table th:first-child { text-align: left; }
+        .measuring, .measuring .leaflet-interactive { cursor: crosshair !important; }
+        .station-icon {
+            background: #0a4fa3;
+            color: white;
+            border: 2px solid white;
+            border-radius: 50%;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.5);
+            font-size: 10px;
+            font-weight: bold;
+            line-height: 16px;
+            text-align: center;
+        }
+        .leg-label {
+            background: rgba(255,255,255,0.9);
+            border: 1px solid #0a4fa3;
+            color: #0a4fa3;
+            font-weight: bold;
+            font-size: 0.75em;
+            padding: 0 4px;
+            box-shadow: none;
+        }
+        .leg-label::before { display: none; }
     </style>
 </head>
 <body>
@@ -168,7 +219,219 @@
                 '</div>';
         }
 
+        // Poligonale: stazioni numerate, trascinabili, con lunghezza e azimut di ogni tratta
+        var measuring = false;
+        var stations = [];                       // L.marker delle stazioni
+        var measureLayer = L.layerGroup().addTo(map);
+        var legLayer = L.layerGroup().addTo(map);
+        var measureLine = L.polyline([], { color: '#0a4fa3', weight: 3, interactive: false }).addTo(measureLayer);
+        var rubberLine = null;
+
+        function formatDist(m) {
+            return m < 1000 ? m.toFixed(1) + ' m' : (m / 1000).toFixed(3) + ' km';
+        }
+
+        // Azimut geografico (0° = Nord, senso orario)
+        function azimuth(a, b) {
+            var rad = Math.PI / 180;
+            var dLng = (b.lng - a.lng) * rad;
+            var y = Math.sin(dLng) * Math.cos(b.lat * rad);
+            var x = Math.cos(a.lat * rad) * Math.sin(b.lat * rad) -
+                    Math.sin(a.lat * rad) * Math.cos(b.lat * rad) * Math.cos(dLng);
+            return (Math.atan2(y, x) / rad + 360) % 360;
+        }
+
+        function stationPoints() {
+            return stations.map(function(m) { return m.getLatLng(); });
+        }
+
+        // Tratte: [{from, to, dist, az, prog}]
+        function computeLegs() {
+            var pts = stationPoints(), legs = [], prog = 0;
+            for (var i = 1; i < pts.length; i++) {
+                var d = map.distance(pts[i - 1], pts[i]);
+                prog += d;
+                legs.push({ from: i - 1, to: i, dist: d, az: azimuth(pts[i - 1], pts[i]), prog: prog });
+            }
+            return legs;
+        }
+
+        var MeasureControl = L.Control.extend({
+            options: { position: 'topleft' },
+            onAdd: function() {
+                var div = L.DomUtil.create('div', 'measure-control');
+                div.innerHTML =
+                    '<h4>📐 Poligonale</h4>' +
+                    '<button id="measureBtn" type="button">▶ Avvia</button>' +
+                    '<button id="measureUndo" type="button" title="Rimuovi l\'ultima stazione">↶ Annulla</button>' +
+                    '<button id="measureClear" type="button">Cancella</button>' +
+                    '<div>Sviluppo: <span class="measure-total" id="measureTotal">0 m</span>' +
+                    ' · <span id="measureCount">0</span> stazioni</div>' +
+                    '<div class="measure-hint" id="measureHint"></div>' +
+                    '<div class="measure-table-wrap"><table class="measure-table">' +
+                    '<thead><tr><th>Tratta</th><th>Lungh.</th><th>Azimut</th><th>Progr.</th></tr></thead>' +
+                    '<tbody id="measureRows"></tbody></table></div>' +
+                    '<button id="exportGpx" type="button">⬇ GPX</button>' +
+                    '<button id="exportCsv" type="button">⬇ CSV</button>';
+                L.DomEvent.disableClickPropagation(div);
+                L.DomEvent.disableScrollPropagation(div);
+                return div;
+            }
+        });
+        map.addControl(new MeasureControl());
+
+        var measureBtn = document.getElementById('measureBtn');
+        var measureHint = document.getElementById('measureHint');
+
+        function updateMeasure() {
+            var legs = computeLegs();
+            measureLine.setLatLngs(stationPoints());
+            legLayer.clearLayers();
+            var rows = '';
+            legs.forEach(function(l) {
+                var a = stations[l.from].getLatLng(), b = stations[l.to].getLatLng();
+                L.tooltip({ permanent: true, direction: 'center', className: 'leg-label' })
+                    .setLatLng([(a.lat + b.lat) / 2, (a.lng + b.lng) / 2])
+                    .setContent(l.dist.toFixed(1) + ' m · ' + l.az.toFixed(0) + '°')
+                    .addTo(legLayer);
+                rows += '<tr><td>' + l.from + '→' + l.to + '</td><td>' + l.dist.toFixed(1) +
+                        '</td><td>' + l.az.toFixed(1) + '°</td><td>' + l.prog.toFixed(1) + '</td></tr>';
+            });
+            document.getElementById('measureRows').innerHTML = rows;
+            document.getElementById('measureTotal').textContent =
+                formatDist(legs.length ? legs[legs.length - 1].prog : 0);
+            document.getElementById('measureCount').textContent = stations.length;
+            document.getElementById('measureUndo').disabled = stations.length === 0;
+            document.getElementById('measureClear').disabled = stations.length === 0;
+            document.getElementById('exportGpx').disabled = stations.length < 2;
+            document.getElementById('exportCsv').disabled = stations.length < 2;
+        }
+
+        function removeRubber() {
+            if (rubberLine) { measureLayer.removeLayer(rubberLine); rubberLine = null; }
+        }
+
+        function addStation(latlng) {
+            // Ignora i clic ripetuti sullo stesso punto (es. doppio clic)
+            if (stations.length > 0) {
+                var lastPx = map.latLngToContainerPoint(stations[stations.length - 1].getLatLng());
+                if (lastPx.distanceTo(map.latLngToContainerPoint(latlng)) < 5) return;
+            }
+            var marker = L.marker(latlng, {
+                draggable: true,
+                icon: L.divIcon({ className: 'station-icon', html: String(stations.length), iconSize: [20, 20] }),
+                title: 'Stazione ' + stations.length + ' (trascinabile)'
+            }).addTo(measureLayer);
+            marker.on('drag', updateMeasure);
+            stations.push(marker);
+            removeRubber();
+            updateMeasure();
+        }
+
+        function undoStation() {
+            if (!stations.length) return;
+            measureLayer.removeLayer(stations.pop());
+            removeRubber();
+            updateMeasure();
+        }
+
+        function clearMeasure() {
+            stations.forEach(function(m) { measureLayer.removeLayer(m); });
+            stations = [];
+            removeRubber();
+            updateMeasure();
+        }
+
+        function startMeasure() {
+            measuring = true;
+            measureBtn.classList.add('active');
+            measureBtn.textContent = '✔ Termina';
+            measureHint.textContent = 'Clicca per aggiungere stazioni, doppio clic per terminare';
+            map.getContainer().classList.add('measuring');
+            map.doubleClickZoom.disable();
+            if (elevMarker) { map.removeLayer(elevMarker); elevMarker = null; }
+        }
+
+        function stopMeasure() {
+            measuring = false;
+            removeRubber();
+            measureBtn.classList.remove('active');
+            measureBtn.textContent = stations.length ? '▶ Continua' : '▶ Avvia';
+            measureHint.textContent = stations.length ? 'Le stazioni si possono trascinare' : '';
+            map.getContainer().classList.remove('measuring');
+            map.doubleClickZoom.enable();
+        }
+
+        function download(filename, text, type) {
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([text], { type: type }));
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function() { URL.revokeObjectURL(a.href); }, 1000);
+        }
+
+        function exportGpx() {
+            var pts = stationPoints();
+            var wpts = '', trkpts = '';
+            pts.forEach(function(p, i) {
+                var ll = 'lat="' + p.lat.toFixed(7) + '" lon="' + p.lng.toFixed(7) + '"';
+                wpts += '  <wpt ' + ll + '><name>S' + i + '</name></wpt>\n';
+                trkpts += '      <trkpt ' + ll + '/>\n';
+            });
+            download('poligonale_buso_della_rana.gpx',
+                '<?xml version="1.0" encoding="UTF-8"?>\n' +
+                '<gpx version="1.1" creator="Buso della Rana - Geoportale" xmlns="http://www.topografix.com/GPX/1/1">\n' +
+                wpts +
+                '  <trk><name>Poligonale Buso della Rana</name>\n    <trkseg>\n' + trkpts + '    </trkseg>\n  </trk>\n</gpx>\n',
+                'application/gpx+xml');
+        }
+
+        function exportCsv() {
+            var pts = stationPoints(), legs = computeLegs();
+            var csv = 'stazione,lat,lon,da,lunghezza_m,azimut_gradi,progressiva_m\n';
+            pts.forEach(function(p, i) {
+                var l = legs[i - 1];
+                csv += i + ',' + p.lat.toFixed(7) + ',' + p.lng.toFixed(7) + ',' +
+                       (l ? l.from + ',' + l.dist.toFixed(2) + ',' + l.az.toFixed(1) + ',' + l.prog.toFixed(2) : ',0,,0') + '\n';
+            });
+            download('poligonale_buso_della_rana.csv', csv, 'text/csv');
+        }
+
+        measureBtn.addEventListener('click', function() {
+            if (measuring) { stopMeasure(); } else { startMeasure(); }
+        });
+        document.getElementById('measureUndo').addEventListener('click', undoStation);
+        document.getElementById('measureClear').addEventListener('click', function() {
+            clearMeasure();
+            if (!measuring) { stopMeasure(); }
+        });
+        document.getElementById('exportGpx').addEventListener('click', exportGpx);
+        document.getElementById('exportCsv').addEventListener('click', exportCsv);
+        updateMeasure();
+
+        map.on('mousemove', function(e) {
+            if (!measuring || stations.length === 0) return;
+            var last = stations[stations.length - 1].getLatLng();
+            if (!rubberLine) {
+                rubberLine = L.polyline([last, e.latlng], {
+                    color: '#0a4fa3', weight: 2, dashArray: '5,6', interactive: false
+                }).addTo(measureLayer);
+            } else {
+                rubberLine.setLatLngs([last, e.latlng]);
+            }
+            measureHint.textContent = 'Prossima tratta: ' + map.distance(last, e.latlng).toFixed(1) +
+                ' m · ' + azimuth(last, e.latlng).toFixed(0) + '°';
+        });
+
+        map.on('dblclick', function() {
+            if (measuring) { stopMeasure(); }
+        });
+
         map.on('click', function(e) {
+            if (measuring) { addStation(e.latlng); return; }
+
             var lat = e.latlng.lat.toFixed(5);
             var lng = e.latlng.lng.toFixed(5);
 
