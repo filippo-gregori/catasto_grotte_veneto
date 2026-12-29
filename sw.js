@@ -1,13 +1,13 @@
 // Service worker del Catasto Grotte Veneto: uso offline.
 // Per forzare l'aggiornamento della cache dopo una modifica, incrementare VERSION.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = 'catasto-shell-' + VERSION;
 const TILES = 'catasto-tiles-v1';
 const MAX_TILES = 600;
 
 const PRECACHE = [
   './', 'index.html', 'Catasto_Grotte_Veneto.html', 'Catasto_Grotte_Placchette.html',
-  'Buso_della_Rana.html', 'geojson_data.js', 'geolocate.js', 'logofsv.png', 'rana_v2.png',
+  'Buso_della_Rana.html', 'geojson_data.js', 'geolocate.js', 'appmenu.js', 'logofsv.png', 'rana_v2.png',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'lib/leaflet.js', 'lib/leaflet.css', 'lib/leaflet.markercluster.js',
   'lib/MarkerCluster.css', 'lib/MarkerCluster.Default.css',
@@ -36,6 +36,9 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+
+  // Il download dell'APK non va messo in cache
+  if (url.pathname.indexOf('/download/') !== -1) return;
 
   // Pagine e file del sito: dalla cache subito, aggiornamento in background
   if (url.origin === location.origin) {

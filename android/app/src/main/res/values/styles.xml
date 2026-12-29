@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.Catasto" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:statusBarColor">#2A5934</item>
+        <item name="android:windowBackground">#FFFFFF</item>
+    </style>
+</resources>
