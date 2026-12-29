@@ -210,8 +210,14 @@
         }
 
         #toggle-legend {
-            bottom: 80px;
+            bottom: 10px;
             left: 10px;
+        }
+
+        /* Legenda sopra il pulsante, senza sovrapporsi */
+        .leaflet-bottom.leaflet-left .legend {
+            margin-bottom: 56px;
+            margin-left: 10px;
         }
 
         .info-panel.collapsed,
@@ -241,8 +247,13 @@
             }
 
             #toggle-legend {
-                bottom: 60px;
+                bottom: 5px;
                 left: 5px;
+            }
+
+            .leaflet-bottom.leaflet-left .legend {
+                margin-bottom: 46px;
+                margin-left: 5px;
             }
 
             .info-panel {
