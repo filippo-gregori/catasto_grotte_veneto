@@ -4,13 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Catasto Grotte Veneto - Mappa Interattiva</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#2a5934">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
     <!-- Leaflet CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="lib/leaflet.css" />
 
     <!-- Leaflet MarkerCluster CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+    <link rel="stylesheet" href="lib/MarkerCluster.css" />
+    <link rel="stylesheet" href="lib/MarkerCluster.Default.css" />
 
     <style>
         body {
@@ -294,10 +297,10 @@
     </div>
 
     <!-- Leaflet JS -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="lib/leaflet.js"></script>
 
     <!-- Leaflet MarkerCluster JS -->
-    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <script src="lib/leaflet.markercluster.js"></script>
 
     <!-- Dati grotte inclusi -->
     <script src="geojson_data.js"></script>
@@ -536,6 +539,11 @@
                 document.getElementById('loading').textContent = 'Errore: ' + e.message;
                 console.error(e);
             }
+        }
+    </script>
+<script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js'); });
         }
     </script>
 </body>
