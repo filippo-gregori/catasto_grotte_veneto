@@ -291,6 +291,7 @@
 
     <!-- Dati grotte inclusi -->
     <script src="geojson_data.js"></script>
+    <script src="geolocate.js"></script>
 
     <script>
         // Aspetta che le librerie siano caricate
@@ -302,6 +303,7 @@
             try {
                 // Inizializza mappa
                 var map = L.map('map').setView([45.7, 11.5], 9);
+                addGeolocateControl(map);
 
                 // Base layers
                 var osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
