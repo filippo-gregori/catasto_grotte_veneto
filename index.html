@@ -84,7 +84,11 @@
     </div>
 <script>
         if ('serviceWorker' in navigator) {
-            window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js'); });
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('sw.js')
+                    .then(function () { return navigator.serviceWorker.ready; })
+                    .then(function (reg) { if (reg.active) reg.active.postMessage('precache-region'); });
+            });
         }
     </script>
 </body>

@@ -306,6 +306,7 @@
     <script src="geojson_data.js"></script>
     <script src="geolocate.js"></script>
     <script src="appmenu.js"></script>
+    <script src="offlinearea.js"></script>
 
     <script>
         // Aspetta che le librerie siano caricate
@@ -319,6 +320,7 @@
                 var map = L.map('map').setView([45.7, 11.5], 9);
                 addGeolocateControl(map);
         addAppMenuControl(map);
+        addOfflineAreaControl(map);
 
                 // Base layers
                 var osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -545,7 +547,11 @@
     </script>
 <script>
         if ('serviceWorker' in navigator) {
-            window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js'); });
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('sw.js')
+                    .then(function () { return navigator.serviceWorker.ready; })
+                    .then(function (reg) { if (reg.active) reg.active.postMessage('precache-region'); });
+            });
         }
     </script>
 </body>

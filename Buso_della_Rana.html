@@ -170,10 +170,12 @@
     <script src="lib/leaflet.js"></script>
     <script src="geolocate.js"></script>
     <script src="appmenu.js"></script>
+    <script src="offlinearea.js"></script>
     <script>
         var map = L.map('map').setView([45.652344, 11.353990], 14);
         addGeolocateControl(map);
         addAppMenuControl(map);
+        addOfflineAreaControl(map);
 
         var osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '© OpenStreetMap contributors',
@@ -496,7 +498,11 @@
     </script>
 <script>
         if ('serviceWorker' in navigator) {
-            window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js'); });
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('sw.js')
+                    .then(function () { return navigator.serviceWorker.ready; })
+                    .then(function (reg) { if (reg.active) reg.active.postMessage('precache-region'); });
+            });
         }
     </script>
 </body>

@@ -1,8 +1,7 @@
-// Menu "App" per le mappe Leaflet: installazione come app web (PWA) e download dell'APK Android.
+// Menu "App" per le mappe Leaflet: installazione come app web (PWA) e stato dell'uso offline.
 // Uso: addAppMenuControl(map);
-// Il menu non compare se la pagina gira gia' come app (APK o PWA installata).
+// Il menu non compare se la pagina gira gia' come app installata.
 (function () {
-    var APK_URL = 'download/CatastoGrotteVeneto.apk';
     var deferredPrompt = null;
 
     window.addEventListener('beforeinstallprompt', function (e) {
@@ -11,10 +10,12 @@
     });
 
     function isInstalledApp() {
-        return location.hostname === 'appassets.androidplatform.net' ||
-            (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+        return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
             window.navigator.standalone === true;
     }
+
+    // Chiede al browser di non cancellare i dati offline quando lo spazio scarseggia
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 
     window.addAppMenuControl = function (map) {
         if (isInstalledApp()) return;
@@ -26,9 +27,9 @@
                 var bar = L.DomUtil.create('div', 'leaflet-bar', box);
                 var btn = L.DomUtil.create('a', '', bar);
                 btn.href = '#';
-                btn.title = "Scarica o installa l'app";
+                btn.title = "Installa l'app";
                 btn.setAttribute('role', 'button');
-                btn.setAttribute('aria-label', "Scarica o installa l'app");
+                btn.setAttribute('aria-label', "Installa l'app");
                 btn.innerHTML = '&#128242;';
                 btn.style.cssText = 'font-size:18px;line-height:30px;text-align:center;width:30px;height:30px;text-decoration:none;';
 
@@ -37,17 +38,30 @@
                     'border-radius:5px;box-shadow:0 2px 6px rgba(0,0,0,.35);padding:10px 12px;font:13px/1.4 Arial,sans-serif;color:#222;z-index:1200;';
                 panel.innerHTML =
                     '<div style="font-weight:bold;margin-bottom:8px;">App Catasto Grotte Veneto</div>' +
-                    '<a href="#" id="app-install" style="display:block;padding:8px;margin-bottom:6px;background:#2a5934;color:#fff;border-radius:4px;text-decoration:none;text-align:center;">Installa come app (web)</a>' +
+                    '<a href="#" id="app-install" style="display:block;padding:8px;margin-bottom:6px;background:#2a5934;color:#fff;border-radius:4px;text-decoration:none;text-align:center;">Installa come app</a>' +
                     '<div id="app-install-help" style="display:none;margin:0 0 8px;font-size:12px;color:#444;"></div>' +
-                    '<a href="' + APK_URL + '" download id="app-apk" style="display:block;padding:8px;background:#fff;color:#2a5934;border:1px solid #2a5934;border-radius:4px;text-decoration:none;text-align:center;">Scarica APK Android (~6 MB)</a>' +
-                    '<div style="margin-top:8px;font-size:11px;color:#666;">Entrambe funzionano anche offline. Per l\'APK serve consentire l\'installazione da fonti sconosciute.</div>';
+                    '<div id="app-offline" style="font-size:12px;color:#666;">Preparazione uso offline&hellip;</div>';
 
                 L.DomEvent.disableClickPropagation(box);
                 L.DomEvent.disableScrollPropagation(box);
 
+                var status = panel.querySelector('#app-offline');
+                function refreshStatus() {
+                    if (!('serviceWorker' in navigator)) {
+                        status.textContent = 'Questo browser non supporta l\'uso offline.';
+                        return;
+                    }
+                    navigator.serviceWorker.ready.then(function () {
+                        status.innerHTML = '&#10003; Pronta per l\'uso offline: mappa, grotte e posizione GPS. Lo sfondo cartografico offline c\'\u00e8 solo per le zone gi\u00e0 visitate.';
+                        status.style.color = '#2a5934';
+                    });
+                }
+
                 L.DomEvent.on(btn, 'click', function (e) {
                     L.DomEvent.preventDefault(e);
-                    panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+                    var open = panel.style.display === 'none';
+                    panel.style.display = open ? 'block' : 'none';
+                    if (open) refreshStatus();
                 });
 
                 var help = panel.querySelector('#app-install-help');
