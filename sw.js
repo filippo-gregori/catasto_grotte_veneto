@@ -1,6 +1,6 @@
 // Service worker del Catasto Grotte Veneto: uso offline.
 // Per forzare l'aggiornamento della cache dopo una modifica, incrementare VERSION.
-const VERSION = 'v4';
+const VERSION = 'v5';
 const SHELL = 'catasto-shell-' + VERSION;
 const TILES = 'catasto-tiles-v1';
 const MAX_TILES = 3000;
