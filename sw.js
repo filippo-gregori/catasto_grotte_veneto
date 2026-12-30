@@ -1,13 +1,13 @@
 // Service worker del Catasto Grotte Veneto: uso offline.
 // Per forzare l'aggiornamento della cache dopo una modifica, incrementare VERSION.
-const VERSION = 'v5';
+const VERSION = 'v7';
 const SHELL = 'catasto-shell-' + VERSION;
 const TILES = 'catasto-tiles-v1';
 const MAX_TILES = 3000;
 
 const PRECACHE = [
   './', 'index.html', 'Catasto_Grotte_Veneto.html', 'Catasto_Grotte_Placchette.html',
-  'Buso_della_Rana.html', 'geojson_data.js', 'geolocate.js', 'appmenu.js', 'offlinearea.js', 'logofsv.png', 'rana_v2.png',
+  'Buso_della_Rana.html', 'geojson_data.js', 'geolocate.js', 'appmenu.js', 'offlinearea.js', 'cavesearch.js', 'credits.html', 'disclaimer.js', 'logofsv.png', 'rana_v2.png',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'lib/leaflet.js', 'lib/leaflet.css', 'lib/leaflet.markercluster.js',
   'lib/MarkerCluster.css', 'lib/MarkerCluster.Default.css',

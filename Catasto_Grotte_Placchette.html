@@ -295,6 +295,7 @@
         <p style="font-size: 11px; color: #666; margin: 5px 0;">
             Zoom per vedere i singoli marker
         </p>
+        <p style="font-size: 11px; margin: 5px 0;"><a href="credits.html">Credits e contatti</a></p>
     </div>
 
     <!-- Leaflet JS -->
@@ -305,8 +306,10 @@
 
     <!-- Dati grotte inclusi -->
     <script src="geojson_data.js"></script>
+    <script src="disclaimer.js" data-gate></script>
     <script src="geolocate.js"></script>
     <script src="appmenu.js"></script>
+    <script src="cavesearch.js"></script>
     <script src="offlinearea.js"></script>
 
     <script>
@@ -320,6 +323,7 @@
                 // Inizializza mappa
                 var map = L.map('map').setView([45.7, 11.5], 9);
                 addGeolocateControl(map);
+                addDataAttribution(map);
         addAppMenuControl(map);
         addOfflineAreaControl(map);
 
@@ -423,6 +427,7 @@
 
                 // Aggiungi tutti i marker
                 var processedCount = 0;
+                var searchItems = [];
                 var conPlacchetteCount = 0;
                 var senzaPlacchetteCount = 0;
 
@@ -487,6 +492,7 @@
                         var marker = L.marker(latLng, {icon: createCustomIconByPlacchette(hasPlacchette)});
                         marker.bindPopup(popup);
                         markers.addLayer(marker);
+                        searchItems.push({marker: marker, p: p});
 
                         processedCount++;
                     } catch (e) {
@@ -496,6 +502,7 @@
 
                 // Aggiungi cluster alla mappa
                 map.addLayer(markers);
+                addCaveSearchControl(map, markers, searchItems);
 
                 // Nascondi loading
                 document.getElementById('loading').className = 'hide';

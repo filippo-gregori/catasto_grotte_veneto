@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Credits e contatti - Catasto Grotte Veneto</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#2a5934">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <style>
+        body { margin: 0; font-family: Arial, sans-serif; background: #fff; color: #333; line-height: 1.5; }
+        .container { max-width: 640px; margin: 0 auto; padding: 20px; }
+        .logo { display: block; width: 100px; margin: 10px auto 16px; }
+        h1 { font-size: 1.6em; text-align: center; margin: 0 0 4px; }
+        .sub { text-align: center; color: #666; margin: 0 0 24px; }
+        h2 { font-size: 1.1em; color: #2a5934; border-bottom: 1px solid #ddd; padding-bottom: 4px; margin: 26px 0 8px; }
+        ul { margin: 6px 0; padding-left: 20px; }
+        a { color: #2c5aa0; }
+        #disclaimer-testo h3 { font-size: 0.95em; text-transform: uppercase; margin: 14px 0 4px; }
+        #disclaimer-testo a { word-break: break-all; }
+        .back { display: inline-block; margin-bottom: 8px; text-decoration: none; }
+        small { color: #777; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a class="back" href="index.html">&larr; Torna al catasto</a>
+        <img src="logofsv.png" alt="Logo FSV" class="logo">
+        <h1>Credits e contatti</h1>
+        <p class="sub">Geoportale WISH &middot; Catasto Grotte del Veneto</p>
+
+        <h2>Dati</h2>
+        <p>Fonte: Catasto delle Grotte del Veneto &ndash; Federazione Speleologica Veneta.<br>
+        Licenza: <a href="https://www.dati.gov.it/content/italian-open-data-license-v20" target="_blank" rel="noopener">IODL v2.0</a> (Italia Open Data License).
+        Fonte originale: <a href="https://www.catastogrotteveneto.it/Geoportale" target="_blank" rel="noopener">catastogrotteveneto.it</a>.</p>
+
+        <h2>Realizzazione della web app</h2>
+        <p>Filippo Gregori</p>
+
+        <h2>Licenza e disclaimer dei dati</h2>
+        <div id="disclaimer-testo"></div>
+
+        <h2>Cartografia</h2>
+        <ul>
+            <li>Mappa stradale: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</li>
+            <li>Satellite: &copy; Google</li>
+        </ul>
+
+        <h2>Software</h2>
+        <ul>
+            <li><a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a> 1.9.4 (licenza BSD 2-Clause)</li>
+            <li><a href="https://github.com/Leaflet/Leaflet.markercluster" target="_blank" rel="noopener">Leaflet.markercluster</a> 1.5.3 (licenza MIT)</li>
+        </ul>
+        <p><small>Le librerie sono incluse nell'app e funzionano anche senza connessione.</small></p>
+    </div>
+    <script src="disclaimer.js"></script>
+    <script>document.getElementById('disclaimer-testo').innerHTML = window.CATASTO_DISCLAIMER_HTML;</script>
+</body>
+</html>
